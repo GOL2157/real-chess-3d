@@ -41,6 +41,6 @@ jobs:
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "apk-${{ github.run_number }}" dist/*.apk --target "$GITHUB_SHA" --title "Real Chess 3D build ${{ github.run_number }}" --notes "Weather from approximate location"
+        run: gh release create "apk-${{ github.run_number }}" dist/*.apk android/app/build/outputs/apk/release/app-release-unsigned.apk --target "$GITHUB_SHA" --title "Real Chess 3D build ${{ github.run_number }}" --notes "Weather from approximate location"
       - name: Two-player test (game side only)
         run: node scripts/multiplayer-test.mjs
