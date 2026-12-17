@@ -1259,11 +1259,13 @@ var BLS=[],BLH=[],BLF=null,blindStep=function(){},blindToggle=function(){},blind
     var s,peak;
     if(day){s=Math.min(1,sun.intensity/6);gV.copy(sunW);peak=1.9}
     else{var dr=(typeof RAIN!=='undefined'&&RAIN&&RAIN.d>0)?(1-RAIN.d)*(1-RAIN.k):1;s=(.3+.7*MOONI)*vSm*dr;gV.copy(moonW);peak=.6}
+    var ov=(typeof RAIN!=='undefined'&&RAIN)?sstep(.1,.7,RAIN.c):0; /* cloud cover: an overcast sky colours and lights every blind the same */
+    tintAmt*=1-ov;s*=1-ov;
     gV.normalize();s*=Math.min(1,Math.max(0,(gV.y+.03)/.12)); /* fades as the Sun/Moon sinks to the horizon */
     for(var k=0;k<BLS.length;k++){var b=BLS[k];if(!b.glow)continue;
       var left=!(k&1),
           fs=Math.max(0,left?-shx:-shz),fmn=Math.max(0,left?-mhx:-mhz), /* how squarely this window faces the Sun / the Moon */
-          wS=Math.pow(fs,1.5)*(1-sstep(25,60,sEl))*(day?1:0),wM=Math.pow(fmn,1.5)*moonK;
+          wS=Math.pow(fs,1.5)*(1-sstep(25,60,sEl))*(day?1:0)*(1-ov),wM=Math.pow(fmn,1.5)*moonK*(1-ov);
       C0.setHex(P[3]).lerp(C1.setHex(P[2]),.4);hue(C0);                    /* the sky seen through this window: horizon -> mid sky (blue, red, purple...) */
       C1.setHex(P[4]);hue(C1);C0.lerp(C1,wS);                               /* low Sun on this side: sunrise/sunset gold, orange, red, magenta */
       C1.copy(CMR).lerp(CMH,sstep(0,25,mEl));C0.lerp(C1,wM);                /* Moon on this side: warm at moonrise/moonset, cool white higher up */
