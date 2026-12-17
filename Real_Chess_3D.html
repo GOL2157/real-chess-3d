@@ -1850,11 +1850,12 @@ function wxLoad(k){try{return JSON.parse(localStorage.getItem(k))}catch(_){retur
 function wxSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}
 function wxSet(c){var w=wxCode(c);WXR.rain=w.rain;WXR.storm=w.storm;WXR.peak=w.peak;WXR.sky=c===0?'clear':(c===1||c===2)?'normal':'cloudy'}
 /* approximate place from the internet address (GeoJS): no GPS, no location permission. Falls back to the last answer, then the time zone city */
-function wxPlace(sig){var old=wxLoad('rc3d_loc');
+function wxPlace(){var old=wxLoad('rc3d_loc');
   if(old&&Date.now()-old.at<3600000)return Promise.resolve(old);
-  return fetch('https://get.geojs.io/v1/ip/geo.json',{signal:sig,cache:'no-store'}).then(function(x){if(!x.ok)throw 0;return x.json()})
+  var gc=new AbortController(),gt=setTimeout(function(){gc.abort()},8000);
+  return fetch('https://get.geojs.io/v1/ip/geo.json',{signal:gc.signal,cache:'no-store'}).then(function(x){if(!x.ok)throw 0;return x.json()})
     .then(function(j){var p={lat:parseFloat(j.latitude),lon:parseFloat(j.longitude),at:Date.now()};if(!isFinite(p.lat)||!isFinite(p.lon))throw 0;wxSave('rc3d_loc',p);return p})
-    .catch(function(){return old||TZG})}
+    .catch(function(){return old||TZG}).then(function(p){clearTimeout(gt);return p})}
 (function(){var w=wxLoad('rc3d_wx');if(w&&Date.now()-w.at<3*3600000){wxSet(w.code);WXR.at=performance.now();WXR.ok=true}})(); /* offline start: the last weather seen */
 function wxCode(c,p){ /* WMO weather code -> {rain, storm, peak}; drizzle 51-57, rain 61-67, showers 80-82, thunderstorm 95-99 */
   if(c>=95&&c<=99)return{rain:true,storm:true,peak:.9};
@@ -1864,8 +1865,8 @@ function wxCode(c,p){ /* WMO weather code -> {rain, storm, peak}; drizzle 51-57,
   return{rain:false,storm:false,peak:0}}
 function wxFetch(){
   if(wxFollow||typeof fetch!=='function'||typeof AbortController!=='function')return;
-  var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},8000),r=function(x){return Math.round(x*10)/10};
-  wxPlace(ac.signal).then(function(p){return fetch('https://api.open-meteo.com/v1/forecast?latitude='+r(p.lat)+'&longitude='+r(p.lon)+'&current=weather_code&timezone=GMT',{signal:ac.signal,cache:'no-store'})})
+  var ac=new AbortController(),tm=0,r=function(x){return Math.round(x*10)/10};
+  wxPlace().then(function(p){tm=setTimeout(function(){ac.abort()},8000);return fetch('https://api.open-meteo.com/v1/forecast?latitude='+r(p.lat)+'&longitude='+r(p.lon)+'&current=weather_code&timezone=GMT',{signal:ac.signal,cache:'no-store'})})
     .then(function(x){if(!x.ok)throw 0;return x.json()})
     .then(function(j){clearTimeout(tm);var c=j&&j.current&&j.current.weather_code;if(typeof c!=='number')throw 0;wxSet(c);wxSave('rc3d_wx',{code:c,at:Date.now()});WXR.at=performance.now();WXR.ok=true})
     .catch(function(){clearTimeout(tm);if(performance.now()-WXR.at>35*60000){WXR.rain=false;WXR.sky='normal';WXR.ok=false}}); /* offline: keep what we know for a while, then clear sky */
