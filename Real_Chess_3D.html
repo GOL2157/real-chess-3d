@@ -1631,7 +1631,7 @@ var SKY_FS=[
 ' float t=uv.y*2.-1.,er=1.5707963*(.45*t+.55*t*t*t),az=uv.x*2.*PI,el=er*DG;',
 ' vec3 d=vec3(cos(er)*cos(az),sin(er),cos(er)*sin(az));',
 ' float up=max(el,0.),cov=0.;',
-' if(layer>.5&&el<=0.){gl_FragColor=vec4(0.);return;}',
+' if(layer>.5&&el<=-4.){gl_FragColor=vec4(0.);return;}',
 /* heat shimmer just above the horizon */
 ' float wob=haze*(1.-smoothstep(0.,6.,abs(el)))*(ns(vec3(az*90.,el*3.,tm*.7))-.5)*.7;',
 ' float elw=el+wob;',
@@ -1739,6 +1739,7 @@ var SKY_FS=[
 '   cov=max(oa,smoothstep(.3,.95,ovc)*smoothstep(0.,1.,el));',
 '  }',
 '  col=mix(col,oc,oa);veil=max(veil,max(oa,smoothstep(.3,.95,ovc)));',
+'  if(el<=0.)cov=smoothstep(.15,.85,ovc)*smoothstep(-4.,0.,el);', /* fade the cloud layer out below the horizon: a hard end there shows as a gray line */
 /* below the horizon the same haze thins out slowly into the dim wet land */
 '  if(el<0.){vec3 wl=ovH*vec3(.56,.64,.60)*(.93+.14*fb3(d*vec3(22.,60.,22.)));',
 '   col=mix(col,mix(ovH,wl,smoothstep(1.,34.,-el)),smoothstep(.15,.95,ovc)*smoothstep(0.,12.,-el));}',
