@@ -19,7 +19,14 @@ jobs:
       - name: Restore keystore
         if: env.KEYSTORE_BASE64 != ''
         run: mkdir -p keystore && echo "$KEYSTORE_BASE64" | base64 -d > keystore/realchess3d.jks
-      - run: ./scripts/build.sh
+      - name: Build APK
+        shell: bash
+        run: |
+          ./scripts/build.sh > build.log 2>&1 || {
+            echo "::error title=Build::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"
+            cat build.log; exit 1
+          }
+          cat build.log
       - name: Smoke test
         run: |
           npm install --no-save playwright@1.63.0
